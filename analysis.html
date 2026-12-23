@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>토픽 레이더 · 분석</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="frame">
+    <!-- 머리줄 하나: 서비스 · 주제 · 기간 · 내보내기 (12/16 화면 정리: 탭 내용이 주인공이 되게) -->
+    <header class="abar" aria-label="분석 조건">
+      <div class="abar-row">
+        <a class="abar-brand" href="index.html">토픽 레이더</a>
+        <span class="abar-sep" aria-hidden="true"></span>
+        <span class="abar-topic" id="topic-label">주제</span>
+        <span class="abar-period" id="period"></span>
+        <span id="fake-flag"></span>
+        <span class="spacer"></span>
+        <button class="abar-btn" id="query-btn" aria-expanded="false">검색식</button>
+        <a class="abar-btn" id="md-btn" href="data/report__20261214-145719-pipeline__news-paper.md">Markdown</a>
+      </div>
+      <div class="query-box" id="query-box" hidden></div>
+    </header>
+
+    <!-- 탭 -->
+    <nav class="tabs" role="tablist" aria-label="분석 탭">
+      <button role="tab" data-tab="summary" aria-selected="true">요약</button>
+      <button role="tab" data-tab="map">하위 주제 지도</button>
+      <button role="tab" data-tab="trend">시간에 따른 변화</button>
+      <button role="tab" data-tab="compare">출처별 비교</button>
+      <button role="tab" data-tab="data">데이터 살펴보기</button>
+      <span class="spacer"></span>
+      <button class="tab-aux" id="run-btn" aria-expanded="false">실행 기록</button>
+    </nav>
+
+    <!-- 실행 기록 (펼치기) -->
+    <section class="chapter-indigo" id="run-panel" hidden aria-label="실행 기록">
+      <p class="question">에이전트가 이 결과를 내기까지 무엇을 했고, 얼마나 걸리고, 얼마가 들었나?</p>
+      <p class="note" id="source"></p>
+      <p class="note" id="run-source"></p>
+      <div class="run-stats" id="run-stats"></div>
+      <div class="run-steps" id="run-steps"></div>
+    </section>
+
+    <!-- 요약 -->
+    <section class="panel" data-panel="summary" role="tabpanel">
+      <div class="kpis" id="kpis"></div>
+      <div class="block">
+        <div class="block-head"><h3>AI 인사이트</h3></div>
+        <div id="insights"></div>
+        <ul class="insight-notes" id="insight-notes"></ul>
+      </div>
+    </section>
+
+    <!-- 하위 주제 지도 -->
+    <section class="panel" data-panel="map" role="tabpanel" hidden>
+      <div class="toolbar map-controls">
+        <div class="src-row" data-src-for="map" role="group" aria-label="출처">
+          <span class="subtle">출처</span>
+          <label class="toggle"><input type="checkbox" data-src="news" checked>언론</label>
+          <label class="toggle"><input type="checkbox" data-src="paper" checked>학계</label>
+        </div>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="보기">
+          <button data-view="map" aria-pressed="true">지도</button><button data-view="list" aria-pressed="false">목록</button>
+        </div>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <div class="src-row label-row" role="group" aria-label="이름 표시">
+          <span class="subtle">이름 표시</span>
+          <label class="toggle"><input type="checkbox" data-size="big" checked>큰 <span class="subtle">상위 30%</span></label>
+          <label class="toggle"><input type="checkbox" data-size="mid">중간 <span class="subtle">40%</span></label>
+          <label class="toggle"><input type="checkbox" data-size="small">작은 <span class="subtle">하위 30%</span></label>
+        </div>
+        <span class="spacer"></span>
+        <button class="abar-btn" id="explain-btn">이 지도 읽는 법</button>
+      </div>
+      <div class="map-layout" id="map-layout">
+        <div class="map-main">
+          <div class="chart-wrap" id="map"></div>
+          <div id="topic-list" hidden>
+            <div class="table-wrap"><table class="data" id="summary-table"></table></div>
+            <p class="note" id="summary-note"></p>
+          </div>
+        </div>
+        <aside class="side" id="map-side" hidden></aside>
+      </div>
+      <p class="note" id="map-note"></p>
+    </section>
+
+    <!-- 시간에 따른 변화 -->
+    <section class="panel" data-panel="trend" role="tabpanel" hidden>
+      <div class="toolbar">
+        <div class="src-row" data-src-for="trend" role="group" aria-label="출처">
+          <span class="subtle">출처</span>
+          <label class="toggle"><input type="checkbox" data-src="news" checked>언론</label>
+          <label class="toggle"><input type="checkbox" data-src="paper" checked>학계</label>
+        </div>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <div class="seg" role="group" aria-label="값">
+          <button data-metric="share" aria-pressed="true">비중</button><button data-metric="n" aria-pressed="false">건수</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="show-band">95% 구간</label>
+      </div>
+      <div class="chip-row" id="trend-chips"></div>
+      <div class="card"><div class="chart-wrap" id="trend"></div></div>
+      <p class="note" id="trend-note"></p>
+    </section>
+
+    <!-- 출처별 비교 -->
+    <!-- 데이터 살펴보기 (R-04): explore.js -->
+    <section class="panel" data-panel="data" role="tabpanel" hidden>
+      <div id="data-root"><p class="empty">불러오는 중…</p></div>
+    </section>
+
+    <section class="panel" data-panel="compare" role="tabpanel" hidden>
+      <div class="row-between">
+        <p class="note" style="margin:0" id="compare-totals"></p>
+        <div class="legend"><span><i class="ldot" style="background:var(--series-news)"></i>언론 비중</span><span><i class="ldot" style="background:var(--series-paper)"></i>학계 비중</span></div>
+      </div>
+      <div class="card"><div class="chart-wrap" id="dumbbell"></div></div>
+      <p class="note" id="compare-note"></p>
+    </section>
+
+  </main>
+
+  <div class="intro-modal" id="explain-modal" hidden>
+    <div class="intro-card explain-card" role="dialog" aria-modal="true" aria-label="이 지도 읽는 법"><div id="explain-body"></div></div>
+  </div>
+  <script src="static-mode.js"></script>
+  <script src="app.js"></script>
+  <script src="explore.js"></script>
+</body>
+</html>
